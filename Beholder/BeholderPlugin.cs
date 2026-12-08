@@ -19,7 +19,7 @@ namespace Beholder;
 
 /// <summary>
 /// The Beholder: the Detect Enemies eye as a hostile monster with eye rays after the D&amp;D beholder. It joins each
-/// floor's monster deck from the second floor on. Host only; guests need nothing.
+/// floor's monster deck from the first dungeon floor on. Host only; guests need nothing.
 /// </summary>
 /// <remarks>
 /// The eye's piece (EyeOfAvalon) counts as a monster with an AI in every player's game, so the full syncs read the
@@ -32,7 +32,7 @@ public sealed class BeholderPlugin : BaseUnityPlugin
 {
     internal const string PluginId = "umbra.beholder";
     internal const string PluginName = "Beholder";
-    internal const string PluginVersion = "0.1.0";
+    internal const string PluginVersion = "0.1.1";
 
     private const BoardPieceId EyePiece = BoardPieceId.EyeOfAvalon;
 
@@ -98,8 +98,8 @@ public sealed class BeholderPlugin : BaseUnityPlugin
         deckCount = Config.Bind("Beholder", "DeckCount", 1, new ConfigDescription(
             "How many go into each floor's monster deck. The game draws from the deck as it spawns, so a floor gets at most this many, and sometimes none.",
             new AcceptableValueRange<int>(0, 5)));
-        fromFloor = Config.Bind("Beholder", "FromFloor", 2, new ConfigDescription(
-            "The first floor whose deck gets it (1 = the entrance floor too).", new AcceptableValueRange<int>(1, 10)));
+        fromFloor = Config.Bind("Beholder", "FromFloor", 1, new ConfigDescription(
+            "The first floor whose deck gets it: 1 = the first dungeon floor after the entrance, 2 = the second.", new AcceptableValueRange<int>(1, 10)));
         health = Config.Bind("Beholder", "Health", 20, "Health at full strength (3 heroes); the game scales monsters by party size.");
         armor = Config.Bind("Beholder", "Armor", 1, "Armor.");
         attack = Config.Bind("Beholder", "Attack", 4, "Base attack damage (it has no bite; some spells scale from it).");

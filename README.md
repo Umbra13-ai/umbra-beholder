@@ -4,11 +4,11 @@ A BepInEx mod for Demeo: a floating eye with deadly rays joins the monsters. The
 
 Only the host needs the mod. Guests, including players on standalone Quest, join without installing anything.
 
-> **Testing build.** This is an early version made for testing. It has had little play so far, so expect rough edges. Problems and ideas are welcome as GitHub issues. Once it works well, it is planned to be folded into [Umbra Revolutions](https://github.com/Umbra13-ai/umbra-revolutions).
+Problems and ideas are welcome as GitHub issues. It is planned to be folded into [Umbra Revolutions](https://github.com/Umbra13-ai/umbra-revolutions) later.
 
 ## Features
 
-- **A new enemy:** the Beholder joins each floor's monster deck from the second floor on, so the game places it like any other monster. Some floors have none.
+- **A new enemy:** the Beholder joins each floor's monster deck from the first dungeon floor on, so the game places it like any other monster. Some floors have none.
 - **Its eye rays:**
 
   | Ray | What it does | Ready every |
@@ -20,7 +20,6 @@ Only the host needs the mod. Guests, including players on standalone Quest, join
   | **Flashbang** | A blinding flash | 2 turns |
   | **Lightning Bolt** | A bolt of lightning | 2 turns |
 
-- **No bite:** it is an eye. 20 health, 1 armor, moves 3, sees 20 tiles.
 - **It plays like a caster:** it wanders, fires a ray whenever one is ready and in reach, never fires the same ray twice in a turn, and keeps its distance like an archer.
 - **The look:** a brief healing-aura flash each time it fires a ray, visual only.
 - **Your eyes are safe:** the party's own all-seeing eyes (Detect Enemies, or the Scrying Beacon in Demeo Revolutions) are untouched.
@@ -46,7 +45,7 @@ Everything is in `BepInEx\config\umbra.beholder.cfg`, created on first launch:
 - **General:** `Enabled`, the master switch.
 - **Beholder:**
   - `DeckCount`: how many go into each floor's deck (default 1)
-  - `FromFloor`: the first floor it can appear on (default 2)
+  - `FromFloor`: the first floor it can appear on (default 1, the first dungeon floor after the entrance)
   - `Health` 20, `Armor` 1, `Attack` 4, `CritDamage` 6, `Move` 3, `Vision` 20 (health at full strength; the game scales monsters by party size)
   - `Abilities`, `Behaviours`: its rays and its AI, by the game's names
   - `Cooldowns`: its own cooldowns in its turns, `Ability: turns` (0 = none); any ray not listed gets 1
