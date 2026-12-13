@@ -32,7 +32,7 @@ public sealed class BeholderPlugin : BaseUnityPlugin
 {
     internal const string PluginId = "umbra.beholder";
     internal const string PluginName = "Beholder";
-    internal const string PluginVersion = "0.1.1";
+    internal const string PluginVersion = "0.3.0";
 
     private const BoardPieceId EyePiece = BoardPieceId.EyeOfAvalon;
 
@@ -67,7 +67,11 @@ public sealed class BeholderPlugin : BaseUnityPlugin
     private bool tweaksPrepared;
 
     private ConfigEntry<bool> modEnabled = null!;
-    private ConfigEntry<int> deckCount = null!;
+    private ConfigEntry<int> minPerFloor = null!;
+    private ConfigEntry<int> maxPerFloor = null!;
+    private ConfigEntry<int> drawnWithin = null!;
+    private ConfigEntry<bool> spawnWhenSeen = null!;
+    private HiddenSpawns hiddenSpawns = null!;
     private ConfigEntry<int> fromFloor = null!;
     private ConfigEntry<int> health = null!;
     private ConfigEntry<int> armor = null!;
@@ -95,9 +99,18 @@ public sealed class BeholderPlugin : BaseUnityPlugin
     {
         instance = this;
         modEnabled = Config.Bind("General", "Enabled", true, "The Beholder joins the monsters.");
-        deckCount = Config.Bind("Beholder", "DeckCount", 1, new ConfigDescription(
-            "How many go into each floor's monster deck. The game draws from the deck as it spawns, so a floor gets at most this many, and sometimes none.",
-            new AcceptableValueRange<int>(0, 5)));
+        minPerFloor = Config.Bind("Beholder", "MinPerFloor", 1, new ConfigDescription(
+            "Fewest beholders on each floor. Each floor gets a random number from MinPerFloor to MaxPerFloor.", new AcceptableValueRange<int>(0, 5)));
+        maxPerFloor = Config.Bind("Beholder", "MaxPerFloor", 3, new ConfigDescription(
+            "Most beholders on each floor (0 = none).", new AcceptableValueRange<int>(0, 5)));
+        drawnWithin = Config.Bind("Beholder", "DrawnWithin", 8, new ConfigDescription(
+            "They go at random among the first this-many cards of the floor's monster deck, so the floor draws them early instead of leaving them unused at the bottom.",
+            new AcceptableValueRange<int>(1, 100)));
+        spawnWhenSeen = Config.Bind("Beholder", "SpawnWhenSeen", true,
+            "True: each beholder waits unseen at a random spot in an unexplored spawn zone and appears when the party sees that spot. " +
+            "Guests' games treat the eye as a scout that clears fog, so a beholder placed early shows them areas they haven't reached. " +
+            "False: beholders go into the monster deck (DrawnWithin) and the game places them.");
+        hiddenSpawns = new HiddenSpawns(EyePiece, "Beholder", message => Logger.LogInfo(message));
         fromFloor = Config.Bind("Beholder", "FromFloor", 1, new ConfigDescription(
             "The first floor whose deck gets it: 1 = the first dungeon floor after the entrance, 2 = the second.", new AcceptableValueRange<int>(1, 10)));
         health = Config.Bind("Beholder", "Health", 20, "Health at full strength (3 heroes); the game scales monsters by party size.");
@@ -171,7 +184,7 @@ public sealed class BeholderPlugin : BaseUnityPlugin
             Logger.LogError($"The chance-skip patches failed; the beholder keeps the game's chance rolls. {e}");
         }
 
-        Logger.LogInfo($"{PluginName} {PluginVersion} loaded: {(modEnabled.Value ? $"{deckCount.Value} per floor deck from floor {fromFloor.Value}" : "off")}.");
+        Logger.LogInfo($"{PluginName} {PluginVersion} loaded: {(modEnabled.Value ? $"{minPerFloor.Value}-{maxPerFloor.Value} per floor from floor {fromFloor.Value}" : "off")}.");
     }
 
     private void OnDestroy()
@@ -231,6 +244,7 @@ public sealed class BeholderPlugin : BaseUnityPlugin
             }
 
             nextCheck = Time.unscaledTime + 0.5f;
+            hiddenSpawns.Tick(context!);
             Follow(context!);
         }
         catch (Exception e)
@@ -518,8 +532,17 @@ public sealed class BeholderPlugin : BaseUnityPlugin
         try
         {
             var self = instance!;
-            if (self.deckCount.Value <= 0 || floorIndex < self.fromFloor.Value)
+            var max = self.maxPerFloor.Value;
+            var min = Math.Min(self.minPerFloor.Value, max);
+            if (max <= 0 || floorIndex < self.fromFloor.Value)
             {
+                return;
+            }
+
+            var count = rng.Range(min, max + 1);
+            if (count <= 0)
+            {
+                self.Logger.LogInfo($"Floor deck {floorIndex}: no beholder this time (rolled 0).");
                 return;
             }
 
@@ -529,14 +552,24 @@ public sealed class BeholderPlugin : BaseUnityPlugin
                 return;
             }
 
-            for (var i = 0; i < self.deckCount.Value; i++)
+            if (self.spawnWhenSeen.Value)
             {
-                var entry = new MonsterDeck.MonsterDeckEntry { BoardPieceId = EyePiece, enemyWeight = EnemyWeight.Light, isRedrawEnabled = false };
-                var at = __result.monsterDeckStandard.Count == 0 ? 0 : rng.Range(0, __result.monsterDeckStandard.Count + 1);
-                __result.monsterDeckStandard.Insert(at, entry);
+                self.hiddenSpawns.Request(count);
+                self.Logger.LogInfo($"Floor {floorIndex}: {count} beholder(s) will wait unseen in unexplored spawn zones.");
+                return;
             }
 
-            self.Logger.LogInfo($"Floor deck {floorIndex}: Beholder x{self.deckCount.Value} added among {__result.monsterDeckStandard.Count} entries.");
+            // The game draws from the top of the deck, and a floor uses only part of it, so they go near the top.
+            var places = new List<int>();
+            for (var i = 0; i < count; i++)
+            {
+                var entry = new MonsterDeck.MonsterDeckEntry { BoardPieceId = EyePiece, enemyWeight = EnemyWeight.Light, isRedrawEnabled = false };
+                var at = rng.Range(0, Math.Min(__result.monsterDeckStandard.Count, self.drawnWithin.Value) + 1);
+                __result.monsterDeckStandard.Insert(at, entry);
+                places.Add(at);
+            }
+
+            self.Logger.LogInfo($"Floor deck {floorIndex}: Beholder x{count} added near the top (places {string.Join(", ", places)}) among {__result.monsterDeckStandard.Count} entries.");
         }
         catch (Exception e)
         {

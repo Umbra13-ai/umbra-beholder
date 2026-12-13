@@ -8,7 +8,7 @@ Problems and ideas are welcome as GitHub issues. It is planned to be folded into
 
 ## Features
 
-- **A new enemy:** the Beholder joins each floor's monster deck from the first dungeon floor on, so the game places it like any other monster. Some floors have none.
+- **A new enemy:** each dungeon floor, from the first one on, gets a random 1 to 3 beholders.
 - **Its eye rays:**
 
   | Ray | What it does | Ready every |
@@ -44,7 +44,9 @@ Everything is in `BepInEx\config\umbra.beholder.cfg`, created on first launch:
 
 - **General:** `Enabled`, the master switch.
 - **Beholder:**
-  - `DeckCount`: how many go into each floor's deck (default 1)
+  - `MinPerFloor` and `MaxPerFloor`: each floor gets a random number of beholders between these (default 1 to 3)
+  - `SpawnWhenSeen`: on by default; leave it on. Off puts beholders in the floor's monster deck instead, and guests' games then clear the fog around them
+  - `DrawnWithin`: with `SpawnWhenSeen` off, they go among the first this-many cards of the floor's monster deck, so the floor draws them (default 8)
   - `FromFloor`: the first floor it can appear on (default 1, the first dungeon floor after the entrance)
   - `Health` 20, `Armor` 1, `Attack` 4, `CritDamage` 6, `Move` 3, `Vision` 20 (health at full strength; the game scales monsters by party size)
   - `Abilities`, `Behaviours`: its rays and its AI, by the game's names
@@ -58,11 +60,11 @@ Everything is in `BepInEx\config\umbra.beholder.cfg`, created on first launch:
 
 ## How it works
 
-When the game creates the all-seeing eye on the monsters' team, the host gives it the beholder setup: its rays, stats and AI, and it can move and be attacked. The eye already counts as a monster in every player's game, so the game's syncs read the same for guests. Its cooldowns are kept on the beholder alone, since abilities are shared with other monsters.
+At the start of each floor the host picks the beholders' hidden spots in spawn zones the party hasn't explored. When the party sees one of those spots, the beholder is spawned there. When the game creates the all-seeing eye on the monsters' team, the host gives it the beholder setup: its rays, stats and AI, and it can move and be attacked. The eye already counts as a monster in every player's game, so the game's syncs read the same for guests. Its cooldowns are kept on the beholder alone, since abilities are shared with other monsters.
 
 ## Logs
 
-`BepInEx\LogOutput.log` in the Demeo folder records its setup, each floor it is added to, and each time it appears.
+`BepInEx\LogOutput.log` in the Demeo folder records its setup, each floor's hidden spots, and each time a beholder appears.
 
 ## Building
 
